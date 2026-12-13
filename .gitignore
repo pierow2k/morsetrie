@@ -95,8 +95,5 @@ Temporary Items
 
 # Project specific exclusions.
 /_WIP
-bin/*
-!bin/.gitkeep
 dist/*
-!dist/.gitkeep
 Makefile
