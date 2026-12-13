@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Create a report to help us improve
+about: File a bug report
 title: 'BUG: '
 labels: ''
 assignees: ''
@@ -30,7 +30,7 @@ If applicable, add error output to help explain your problem.
 
 ### Environment
 
-- Go version [e.g. 1.26.1]
+- Go version [e.g. 1.26.11]
 - OS: [e.g. macOS, Linux, Windows]
 
 ### Additional context
