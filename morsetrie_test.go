@@ -2,6 +2,7 @@
 package morsetrie_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -166,6 +167,21 @@ func TestLargeDecode(t *testing.T) {
 	} {
 		if got, err := morsetrie.Decode(input); got != want || err != nil {
 			t.Errorf("Decode returned %d bytes, %v; expected %d bytes", len(got), err, len(want))
+		}
+	}
+}
+
+// TestUnexpectedChar checks the diagnostic and discarding of partial output.
+func TestUnexpectedChar(t *testing.T) {
+	t.Parallel()
+
+	for input, want := range map[string]string{
+		". !": "!", ". é": "é", ". 🐈": "🐈", ". \xff": "\"\\xff\"", ". \xe2\x82": "\"\\xe2\"", ". �": "�",
+	} {
+		got, err := morsetrie.Decode(input)
+		if got != "" || !errors.Is(err, morsetrie.ErrUnexpectedChar) ||
+			err.Error() != morsetrie.ErrUnexpectedChar.Error()+": "+want {
+			t.Errorf("Decode(%q) returned %q, %v", input, got, err)
 		}
 	}
 }

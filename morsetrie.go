@@ -114,8 +114,8 @@ func (t *Trie) Decode(morseCode string) (string, error) {
 	curr := rootIdx
 	lastWasSpace := false
 
-	for i := range len(morseCode) {
-		char := morseCode[i]
+	for offset := range len(morseCode) {
+		char := morseCode[offset]
 
 		switch char {
 		case '.':
@@ -137,13 +137,23 @@ func (t *Trie) Decode(morseCode string) (string, error) {
 				lastWasSpace = true
 			}
 		default:
-			return "", fmt.Errorf("%w: %c", ErrUnexpectedChar, char)
+			return "", unexpectedChar(morseCode[offset:])
 		}
 	}
 
 	t.commit(&builder, curr)
 
 	return builder.String(), nil
+}
+
+// unexpectedChar formats the first unsupported rune or malformed byte.
+func unexpectedChar(input string) error {
+	r, size := utf8.DecodeRuneInString(input)
+	if r == utf8.RuneError && size == 1 {
+		return fmt.Errorf("%w: %q", ErrUnexpectedChar, input[:1])
+	}
+
+	return fmt.Errorf("%w: %c", ErrUnexpectedChar, r)
 }
 
 // Decode provides a package-level decode function that uses the
