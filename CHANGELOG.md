@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Test that package decoding follows a replaced or edited `StaticTrie` while clones stay independent.
 - Verify multibyte output and error handling as the decode buffer fills and grows.
 - Check the largest valid child index and recovery from malformed links below the root.
 - Test empty input, mixed whitespace, incomplete symbols, and recovery at separators.

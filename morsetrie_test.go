@@ -242,3 +242,31 @@ func TestChildIndexLimit(t *testing.T) {
 		t.Errorf("truncated trie returned %q, %v; want ?T", got, err)
 	}
 }
+
+// TestStaticTrieReplacement runs serially because it replaces the package default.
+func TestStaticTrieReplacement(t *testing.T) { //nolint:paralleltest // Replaces the shared default.
+	original := morsetrie.StaticTrie
+
+	t.Cleanup(func() { morsetrie.StaticTrie = original })
+
+	morsetrie.StaticTrie = &morsetrie.Trie{Nodes: []morsetrie.Node{
+		{Child: [2]int16{1, 2}},
+		{Val: 'X'},
+		{Val: 'Y'},
+	}}
+	snapshot := morsetrie.StaticTrie.Clone()
+
+	if got, err := morsetrie.Decode(". -"); got != "XY" || err != nil {
+		t.Fatalf("replacement returned %q, %v; want XY", got, err)
+	}
+
+	morsetrie.StaticTrie.Nodes[0].Child = [2]int16{2, 1}
+
+	if got, err := morsetrie.Decode(". -"); got != "YX" || err != nil {
+		t.Errorf("edited default returned %q, %v; want YX", got, err)
+	}
+
+	if got, err := snapshot.Decode(". -"); got != "XY" || err != nil {
+		t.Errorf("snapshot returned %q, %v; want XY", got, err)
+	}
+}
