@@ -41,6 +41,7 @@ func BenchmarkLargeDecode(b *testing.B) {
 		{"words", strings.Repeat("... --- ... / ", size/14)},
 		{"prefix", strings.Repeat(". ", 5000) + strings.Repeat(".", size-10000)},
 		{"unicode", strings.Repeat("..-.. ", size/6)},
+		{"punctuation", strings.Repeat("-....- ", size/7)},
 		{"slashes", strings.Repeat("./", size/2)},
 		{"padding", strings.Repeat(" ", size-2) + ". "},
 		{"mixed", strings.Repeat(". - .- -... .. - .- .. . . / ", size/29)},

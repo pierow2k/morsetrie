@@ -14,6 +14,8 @@ const (
 	decodeAllocDivisor = 3
 	// Limit the buffer held by tiny results from long inputs.
 	maxInitialCapacity = 4 << 10
+	// Allow for a four-byte rune followed by a word separator.
+	symbolSpace = utf8.UTFMax + 1
 
 	rootIdx    = int16(0)
 	invalidIdx = int16(-2) // Represents traversing off the trie.
@@ -49,56 +51,13 @@ func (t *Trie) Clone() *Trie {
 	return &Trie{Nodes: slices.Clone(t.Nodes)}
 }
 
-// advance returns the index of the child node for the given bit (0 for
-// dot, 1 for dash).
-// If the current path is already invalid, it stays invalid.
-func (t *Trie) advance(curr int16, bit int) int16 {
-	if curr == invalidIdx || t == nil || len(t.Nodes) == 0 {
-		return invalidIdx
+// nodes supplies a root with no children for nil and empty tries.
+func (t *Trie) nodes() []Node {
+	if t == nil || len(t.Nodes) == 0 {
+		return []Node{{}}
 	}
 
-	next := t.Nodes[curr].Child[bit]
-	if next <= rootIdx || int(next) >= len(t.Nodes) {
-		return invalidIdx
-	}
-
-	return next
-}
-
-// commit writes the character corresponding to the current node index to
-// the builder.
-// If the path was invalid or the node has no value, it writes '?'.
-// If the current node is the root (meaning consecutive separators),
-// nothing is written.
-func (t *Trie) commit(builder *strings.Builder, curr int16) {
-	if curr == rootIdx {
-		return
-	}
-
-	// Grow full buffers geometrically once the output exceeds the initial cap.
-	if builder.Len() >= maxInitialCapacity && builder.Len() == builder.Cap() {
-		builder.Grow(1)
-	}
-
-	if curr == invalidIdx {
-		builder.WriteByte('?')
-
-		return
-	}
-
-	val := t.Nodes[curr].Val
-	if val == 0 || !utf8.ValidRune(val) {
-		builder.WriteByte('?')
-
-		return
-	}
-
-	if val < utf8.RuneSelf {
-		// Avoid WriteRune for ASCII values
-		builder.WriteByte(byte(val)) //nolint:gosec
-	} else {
-		builder.WriteRune(val)
-	}
+	return t.Nodes
 }
 
 // Decode converts a string of Morse code into its corresponding text
@@ -116,39 +75,89 @@ func (t *Trie) Decode(morseCode string) (string, error) {
 	var builder strings.Builder
 	builder.Grow(min(len(morseCode)/decodeAllocDivisor, maxInitialCapacity))
 
-	curr := rootIdx
-	lastWasSpace := false
+	inWord := false
+	nodes := t.nodes()
 
-	for offset := range len(morseCode) {
-		char := morseCode[offset]
+	for offset := 0; offset < len(morseCode); {
+		end, curr := walk(nodes, morseCode, offset)
+		offset = end
 
-		switch char {
-		case '.':
-			lastWasSpace = false
-			curr = t.advance(curr, 0)
-		case '-':
-			lastWasSpace = false
-			curr = t.advance(curr, 1)
-		case ' ', '\t', '\n', '\r':
-			t.commit(&builder, curr)
-			curr = rootIdx
+		if curr != rootIdx {
+			if needGrowth(&builder) {
+				growOutput(&builder, nodes, morseCode[offset:])
+			}
+
+			value := symbol(nodes, curr)
+			if value < utf8.RuneSelf {
+				builder.WriteByte(byte(value)) //nolint:gosec
+			} else {
+				builder.WriteRune(value)
+			}
+
+			inWord = true
+		}
+
+		if offset == len(morseCode) {
+			break
+		}
+
+		switch morseCode[offset] {
+		case ' ', '\t', '\r', '\n':
 		case '/':
-			t.commit(&builder, curr)
-			curr = rootIdx
-			// Commit word break if we aren't already spacing.
-			if builder.Len() > 0 && !lastWasSpace {
+			if inWord {
 				builder.WriteByte(' ')
 
-				lastWasSpace = true
+				inWord = false
 			}
 		default:
 			return "", unexpectedChar(morseCode[offset:])
 		}
+
+		offset++
 	}
 
-	t.commit(&builder, curr)
-
 	return builder.String(), nil
+}
+
+// walk returns the offset after a run of signals and its final node index.
+func walk(nodes []Node, morseCode string, offset int) (int, int16) {
+	curr := rootIdx
+
+	for offset < len(morseCode) {
+		// Dot and dash map to 0 and 1. Other bytes wrap or exceed 1.
+		edge := '.' - morseCode[offset]
+		if edge > 1 {
+			break
+		}
+
+		curr = nodes[curr].Child[edge]
+
+		offset++
+		if curr <= 0 || int(curr) >= len(nodes) {
+			return offset + skipSignals(morseCode[offset:]), invalidIdx
+		}
+	}
+
+	return offset, curr
+}
+
+// needGrowth leaves small outputs to the builder's normal growth policy.
+func needGrowth(b *strings.Builder) bool {
+	return b.Cap()-b.Len() < symbolSpace && b.Len() >= maxInitialCapacity-utf8.UTFMax
+}
+
+// symbol substitutes '?' for missing paths and invalid node values.
+func symbol(nodes []Node, curr int16) rune {
+	if curr == invalidIdx {
+		return '?'
+	}
+
+	v := nodes[curr].Val
+	if v <= 0 || !utf8.ValidRune(v) {
+		return '?'
+	}
+
+	return v
 }
 
 // unexpectedChar formats the first unsupported rune or malformed byte.
@@ -165,4 +174,75 @@ func unexpectedChar(input string) error {
 // static trie to decode a string.
 func Decode(morseCode string) (string, error) {
 	return StaticTrie.Decode(morseCode)
+}
+
+// skipSignals consumes the rest of an unknown symbol without traversing the trie.
+func skipSignals(input string) int {
+	for offset := range len(input) {
+		if input[offset] != '.' && input[offset] != '-' {
+			return offset
+		}
+	}
+
+	return len(input)
+}
+
+// growOutput samples only on the first expansion. Later expansions handle
+// multibyte output and changes in symbol density without another scan.
+func growOutput(builder *strings.Builder, nodes []Node, remaining string) {
+	extra := symbolSpace
+	if builder.Cap() == maxInitialCapacity {
+		extra += estimate(nodes, remaining)
+	}
+
+	builder.Grow(extra)
+}
+
+// estimate projects the decoded byte count from evenly spaced windows.
+// Ignore partial symbols at window boundaries. A long run of dots or dashes
+// should not look like a separate symbol in every window.
+func estimate(nodes []Node, input string) int {
+	const (
+		window  = 256
+		samples = 16
+		budget  = window * samples
+	)
+	if len(input) < budget {
+		return len(input)
+	}
+
+	stride := len(input) / samples
+	count := 0
+
+	for index := 1; index <= samples; index++ {
+		end := index * stride
+		sample := input[end-window : end]
+		inWord := false
+
+		for pos := skipSignals(sample); pos < len(sample); pos++ {
+			end, curr := walk(nodes, sample, pos)
+			if end == len(sample) {
+				break
+			}
+
+			pos = end
+
+			if curr != rootIdx {
+				count += utf8.RuneLen(symbol(nodes, curr))
+				inWord = true
+			}
+
+			if sample[pos] == '/' && inWord {
+				count++
+				inWord = false
+			}
+		}
+	}
+
+	const marginDivisor = 32 // About 3% for partial symbols.
+
+	count += count / marginDivisor
+
+	// Bound the reservation even if a custom mapping expands its input.
+	return len(input) / budget * min(count, budget)
 }

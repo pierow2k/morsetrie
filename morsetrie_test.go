@@ -282,3 +282,28 @@ func TestUnsupportedDelimiters(t *testing.T) {
 		}
 	}
 }
+
+// TestLargeDecodeAllocations runs serially because AllocsPerRun changes GOMAXPROCS.
+func TestLargeDecodeAllocations(t *testing.T) { //nolint:paralleltest // AllocsPerRun requires serial execution.
+	const size = 1 << 17
+	for _, test := range []struct {
+		name, input, want string
+		limit             float64
+	}{
+		{"dense", strings.Repeat(". ", size/2), strings.Repeat("E", size/2), 3},
+		{"unicode", strings.Repeat("..-.. ", size/6), strings.Repeat("É", size/6), 3},
+		{"punctuation", strings.Repeat("-....- ", size/7), strings.Repeat("–", size/7), 3},
+		{"sparse", strings.Repeat(".", size), "?", 1},
+		{"prefix", strings.Repeat(". ", 5000) + strings.Repeat(".", size-10000), strings.Repeat("E", 5000) + "?", 3},
+	} {
+		got, err := morsetrie.Decode(test.input)
+		if got != test.want || err != nil {
+			t.Errorf("%s returned %d bytes, %v; want %d bytes", test.name, len(got), err, len(test.want))
+		}
+
+		allocs := testing.AllocsPerRun(3, func() { _, _ = morsetrie.Decode(test.input) })
+		if allocs > test.limit {
+			t.Errorf("%s used %.0f allocations, want at most %.0f", test.name, allocs, test.limit)
+		}
+	}
+}

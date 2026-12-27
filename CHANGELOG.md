@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Estimate large output sizes from a bounded sample after filling the initial buffer.
+  Dense ASCII messages now use two allocations in the 1 MiB benchmark.
+- Skip remaining signals in unknown symbols while still checking the next delimiter.
 - Grow full buffers explicitly to reduce reallocations for large decoded messages.
 - Cap the initial decode buffer at 4 KiB to reduce memory retained by short results from long inputs.
 
