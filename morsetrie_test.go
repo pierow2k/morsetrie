@@ -202,3 +202,23 @@ func TestWordSeparators(t *testing.T) {
 		}
 	}
 }
+
+// TestSymbolBoundaries distinguishes unfinished prefixes from missing edges.
+func TestSymbolBoundaries(t *testing.T) {
+	t.Parallel()
+
+	for input, want := range map[string]string{
+		"":                 "",
+		" \t\r\n ":         "",
+		"\r.\t-\r.\n-\r\n": "ETET",
+		".-\r\n\t   .":     "AE",
+		"---.":             "?",
+		"---. ---..":       "?8",
+		"---./---..":       "? 8",
+		". ........ .":     "E?E",
+	} {
+		if got, err := morsetrie.Decode(input); got != want || err != nil {
+			t.Errorf("Decode(%q) returned %q, %v; want %q", input, got, err, want)
+		}
+	}
+}
