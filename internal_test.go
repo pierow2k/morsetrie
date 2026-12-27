@@ -2,6 +2,7 @@
 package morsetrie
 
 import (
+	"errors"
 	"strings"
 	"testing"
 )
@@ -71,5 +72,30 @@ func TestTrie_commit(t *testing.T) {
 				t.Errorf("commit() = %q, want %q", got, testCase.want)
 			}
 		})
+	}
+}
+
+// TestDecodeBufferBoundary places a four-byte rune across or just after a full buffer.
+func TestDecodeBufferBoundary(t *testing.T) {
+	t.Parallel()
+
+	trie := Trie{Nodes: []Node{
+		{Child: [2]int16{1, 2}},
+		{Val: 'E'},
+		{Val: '\U0010ffff'},
+	}}
+
+	for _, count := range []int{maxInitialCapacity - 1, maxInitialCapacity, maxInitialCapacity + 1} {
+		input := strings.Repeat(".  ", count) + "- / .."
+		want := strings.Repeat("E", count) + "\U0010ffff ?"
+
+		if got, err := trie.Decode(input); got != want || err != nil {
+			t.Errorf("after %d bytes, got %d bytes, %v; want %d bytes ending in %q",
+				count, len(got), err, len(want), "\U0010ffff ?")
+		}
+
+		if got, err := trie.Decode(input + " !"); got != "" || !errors.Is(err, ErrUnexpectedChar) {
+			t.Errorf("late error after %d bytes returned %d bytes, %v", count, len(got), err)
+		}
 	}
 }
