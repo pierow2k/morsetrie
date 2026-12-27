@@ -22,7 +22,7 @@ var ErrUnexpectedChar = errors.New("unexpected character in morse input")
 
 // Node is a node in the decoding Trie.
 type Node struct {
-	// Val is the decoded rune. If 0, this node is not a valid symbol end.
+	// Val is the decoded rune. Zero and invalid runes decode as '?'.
 	Val rune
 	// Child stores indices for the next node.
 	// Child[0] is the '.' edge; Child[1] is the '-' edge.
@@ -69,7 +69,7 @@ func (t *Trie) commit(builder *strings.Builder, curr int16) {
 	}
 
 	val := t.Nodes[curr].Val
-	if val == 0 {
+	if val == 0 || !utf8.ValidRune(val) {
 		builder.WriteByte('?')
 
 		return

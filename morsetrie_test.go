@@ -108,3 +108,15 @@ func TestMalformedTrie(t *testing.T) {
 		}
 	}
 }
+
+// TestInvalidRune verifies that malformed values cannot produce invalid text.
+func TestInvalidRune(t *testing.T) {
+	t.Parallel()
+
+	for _, val := range []rune{-1, 0, 0xd800, 0xdfff, 0x110000} {
+		trie := &morsetrie.Trie{Nodes: []morsetrie.Node{{Child: [2]int16{1, 2}}, {Val: val}, {Val: 'É'}}}
+		if got, err := trie.Decode(". -"); got != "?É" || err != nil {
+			t.Errorf("value %U returned %q, %v", val, got, err)
+		}
+	}
+}

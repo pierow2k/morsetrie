@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Invalid rune values in custom tries now decode as `?` and keep the output valid UTF-8.
 - Omitted child indices no longer drop signals or restart decoding mid-symbol.
 - Decode treats missing and out-of-range paths in nil, empty, or malformed tries as unknown symbols.
 
