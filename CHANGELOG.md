@@ -10,33 +10,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Benchmark large messages with word breaks, Unicode, padding, and changes in signal density.
-- Check that unsupported whitespace and control bytes reject the whole message.
-- Test that package decoding follows a replaced or edited `StaticTrie` while clones stay independent.
-- Verify multibyte output and error handling as the decode buffer fills and grows.
-- Check the largest valid child index and recovery from malformed links below the root.
-- Test empty input, mixed whitespace, incomplete symbols, and recovery at separators.
-- Fuzz custom node indices, rune values, UTF-8 output, and empty results on errors.
-- Document and test existing behavior for leading, repeated, and trailing word separators.
-- `Trie.Clone` creates independent node storage for safe customization of shared tries.
-
 ### Changed
-
-- Estimate large output sizes from a bounded sample after filling the initial buffer.
-  Dense ASCII messages now use two allocations in the 1 MiB benchmark.
-- Skip remaining signals in unknown symbols while still checking the next delimiter.
-- Grow full buffers explicitly to reduce reallocations for large decoded messages.
-- Cap the initial decode buffer at 4 KiB to reduce memory retained by short results from long inputs.
 
 ### Fixed
 
-- Keep the report directory in Git so `make coverage` can write its HTML output.
-- Report unsupported Unicode characters in full and quote malformed UTF-8 bytes.
-- Invalid rune values in custom tries now decode as `?` and keep the output valid UTF-8.
-- Omitted child indices no longer drop signals or restart decoding mid-symbol.
-- Decode treats missing and out-of-range paths in nil, empty, or malformed tries as unknown symbols.
-
 ### Removed
+
+## [1.1.0] - 2026-12-27
+
+### Added
+
+- `Trie.Clone()` returns a deep copy. Use `StaticTrie.Clone()` to customize
+  mappings without changing package-level decoding. Synchronize writes to a
+  shared trie with all readers, including calls to `Clone()`.
+- Expanded tests and fuzzing cover malformed tries, Unicode, separator handling,
+  buffer growth, and clone independence. New benchmarks cover large messages
+  with varying symbol density and output sizes.
+
+### Changed
+
+- The decoder caps its initial buffer at 4 KiB and samples the remaining input
+  as the buffer fills. In the 1 MiB dense ASCII benchmark, allocations fell
+  from eight to two per decode. Sparse input still used one 4 KiB allocation.
+- After detecting an unknown Morse sequence, the decoder skips the remaining
+  signals in that symbol and resumes at the next separator.
+
+### Fixed
+
+- Nil and empty tries now decode each symbol as `?`. Missing or out-of-range
+  child indices in custom tries no longer cause panics. Omitted child indices
+  no longer discard signals or restart decoding mid-symbol.
+- Invalid rune values in custom tries now produce `?`, keeping output valid UTF-8.
+- Errors now show the full unsupported Unicode character or quote the malformed
+  UTF-8 byte. They still match `ErrUnexpectedChar` through `errors.Is`.
+- Fresh checkouts now include the output directory for `make coverage`.
+
+## [1.0.4] - 2026-12-13
+
+### Changed
+
+- Updated the required Go version from 1.26.9 to 1.26.12.
+- Updated GitHub Actions and pinned action versions by commit SHA.
 
 ## [1.0.3] - 2026-10-15
 
@@ -61,6 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial release.
 
 [unreleased]: https://github.com/pierow2k/morsetrie/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/pierow2k/morsetrie/compare/v1.0.4...v1.1.0
+[1.0.4]: https://github.com/pierow2k/morsetrie/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/pierow2k/morsetrie/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/pierow2k/morsetrie/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/pierow2k/morsetrie/compare/v1.0.0...v1.0.1
