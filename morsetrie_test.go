@@ -3,6 +3,7 @@ package morsetrie_test
 
 import (
 	"errors"
+	"math"
 	"strings"
 	"testing"
 
@@ -220,5 +221,24 @@ func TestSymbolBoundaries(t *testing.T) {
 		if got, err := morsetrie.Decode(input); got != want || err != nil {
 			t.Errorf("Decode(%q) returned %q, %v; want %q", input, got, err, want)
 		}
+	}
+}
+
+// TestChildIndexLimit checks the last reachable index without narrowing the node count.
+func TestChildIndexLimit(t *testing.T) {
+	t.Parallel()
+
+	trie := morsetrie.Trie{Nodes: make([]morsetrie.Node, math.MaxInt16+1)}
+	trie.Nodes[0].Child = [2]int16{math.MaxInt16, 1}
+	trie.Nodes[1].Val = 'T'
+	trie.Nodes[math.MaxInt16] = morsetrie.Node{Val: 'E', Child: [2]int16{0, -3}}
+
+	if got, err := trie.Decode(". ..- .-. -"); got != "E??T" || err != nil {
+		t.Errorf("full trie returned %q, %v; want E??T", got, err)
+	}
+
+	trie.Nodes = trie.Nodes[:math.MaxInt16]
+	if got, err := trie.Decode(". -"); got != "?T" || err != nil {
+		t.Errorf("truncated trie returned %q, %v; want ?T", got, err)
 	}
 }
