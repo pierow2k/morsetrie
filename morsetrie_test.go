@@ -88,3 +88,23 @@ func TestTrie_Decode(t *testing.T) {
 		})
 	}
 }
+
+// TestMalformedTrie checks that a bad edge affects only the current symbol.
+func TestMalformedTrie(t *testing.T) {
+	t.Parallel()
+
+	for _, trie := range []*morsetrie.Trie{nil, {}} {
+		if got, err := trie.Decode(". -"); got != "??" || err != nil {
+			t.Errorf("empty trie returned %q, %v", got, err)
+		}
+	}
+
+	for _, child := range []int16{-32768, -3, -2, -1, 2, 32767} {
+		trie := &morsetrie.Trie{Nodes: []morsetrie.Node{
+			{Child: [2]int16{1, child}}, {Val: 'E'},
+		}}
+		if got, err := trie.Decode("- -. ."); got != "??E" || err != nil {
+			t.Errorf("dash child %d returned %q, %v", child, got, err)
+		}
+	}
+}

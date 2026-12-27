@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+### Fixed
+
+- Decode treats missing and out-of-range paths in nil, empty, or malformed tries as unknown symbols.
+
 ### Removed
 
 ## [1.0.3] - 2026-10-15

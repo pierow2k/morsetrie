@@ -12,9 +12,8 @@ const (
 	// decodeAllocDivisor estimates decoded text size (approx 1/3 of Morse input).
 	decodeAllocDivisor = 3
 
-	rootIdx     = int16(0)
-	invalidIdx  = int16(-2) // Represents traversing off the trie.
-	missingNode = int16(-1) // Represents a child definition that doesn't exist.
+	rootIdx    = int16(0)
+	invalidIdx = int16(-2) // Represents traversing off the trie.
 )
 
 // ErrUnexpectedChar is returned when the Morse code string contains
@@ -40,12 +39,12 @@ type Trie struct {
 // dot, 1 for dash).
 // If the current path is already invalid, it stays invalid.
 func (t *Trie) advance(curr int16, bit int) int16 {
-	if curr == invalidIdx {
+	if curr == invalidIdx || t == nil || len(t.Nodes) == 0 {
 		return invalidIdx
 	}
 
 	next := t.Nodes[curr].Child[bit]
-	if next == missingNode {
+	if next < 0 || int(next) >= len(t.Nodes) {
 		return invalidIdx
 	}
 
@@ -92,6 +91,7 @@ func (t *Trie) commit(builder *strings.Builder, curr int16) {
 //
 // If the input contains characters other than '.', '-', '/', or
 // whitespace, Decode returns an empty string and ErrUnexpectedChar.
+// Nil and empty tries treat all signals as unknown.
 // Unknown Morse sequences are represented by '?' in the output.
 func (t *Trie) Decode(morseCode string) (string, error) {
 	var builder strings.Builder
