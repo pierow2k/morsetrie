@@ -91,3 +91,16 @@ func ExampleTrie_Decode() {
 	// Output:
 	// ET
 }
+
+// ExampleTrie_Clone customizes a copy without changing package-level decoding.
+func ExampleTrie_Clone() {
+	custom := morsetrie.StaticTrie.Clone()
+	dot := custom.Nodes[0].Child[0]
+	custom.Nodes[dot].Val = 'e'
+
+	fmt.Println(custom.Decode("."))
+	fmt.Println(morsetrie.Decode("."))
+	// Output:
+	// e <nil>
+	// E <nil>
+}

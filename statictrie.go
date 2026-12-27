@@ -2,6 +2,8 @@
 package morsetrie
 
 // StaticTrie is a hardcoded version of the ITU M.1677 trie.
+// Decode uses this shared trie. Synchronize replacements and mutations
+// with all readers, or use StaticTrie.Clone for independent customization.
 var StaticTrie = &Trie{
 	Nodes: []Node{
 		{Val: 0, Child: [2]int16{1, 3}},

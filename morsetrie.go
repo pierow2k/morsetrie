@@ -4,6 +4,7 @@ package morsetrie
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -31,9 +32,19 @@ type Node struct {
 	Child [2]int16
 }
 
-// Trie is a compact, array-backed Morse decode Trie.
+// Trie is a compact, array-backed Morse decode trie. Concurrent reads are
+// safe. Synchronize changes to Nodes with all readers, including Clone.
 type Trie struct {
 	Nodes []Node
+}
+
+// Clone returns an independent copy of t, or nil if t is nil.
+func (t *Trie) Clone() *Trie {
+	if t == nil {
+		return nil
+	}
+
+	return &Trie{Nodes: slices.Clone(t.Nodes)}
 }
 
 // advance returns the index of the child node for the given bit (0 for

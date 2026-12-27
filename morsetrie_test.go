@@ -120,3 +120,36 @@ func TestInvalidRune(t *testing.T) {
 		}
 	}
 }
+
+// TestClone exercises independent edits while the package reads StaticTrie.
+func TestClone(t *testing.T) {
+	t.Parallel()
+
+	var empty *morsetrie.Trie
+	if empty.Clone() != nil {
+		t.Fatal("nil clone should be nil")
+	}
+
+	custom := morsetrie.StaticTrie.Clone()
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+
+		custom.Nodes[custom.Nodes[0].Child[0]].Val = 'X'
+	}()
+
+	if got, err := morsetrie.Decode("."); got != "E" || err != nil {
+		t.Errorf("original returned %q, %v", got, err)
+	}
+
+	<-done
+
+	if got, err := custom.Decode("."); got != "X" || err != nil {
+		t.Errorf("clone returned %q, %v", got, err)
+	}
+
+	if got, err := morsetrie.Decode("."); got != "E" || err != nil {
+		t.Errorf("original after edit returned %q, %v", got, err)
+	}
+}
