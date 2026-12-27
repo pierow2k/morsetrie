@@ -38,6 +38,12 @@ func BenchmarkLargeDecode(b *testing.B) {
 	const size = 1 << 20
 	for _, testCase := range []struct{ name, input string }{
 		{"dense", strings.Repeat(". ", size/2)},
+		{"words", strings.Repeat("... --- ... / ", size/14)},
+		{"prefix", strings.Repeat(". ", 5000) + strings.Repeat(".", size-10000)},
+		{"unicode", strings.Repeat("..-.. ", size/6)},
+		{"slashes", strings.Repeat("./", size/2)},
+		{"padding", strings.Repeat(" ", size-2) + ". "},
+		{"mixed", strings.Repeat(". - .- -... .. - .- .. . . / ", size/29)},
 		{"sparse", strings.Repeat(".", size)},
 		{"rejected", "!" + strings.Repeat(".", size-1)},
 	} {
