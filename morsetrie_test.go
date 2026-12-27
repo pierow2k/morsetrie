@@ -185,3 +185,20 @@ func TestUnexpectedChar(t *testing.T) {
 		}
 	}
 }
+
+// TestWordSeparators documents slash handling at symbol boundaries.
+func TestWordSeparators(t *testing.T) {
+	t.Parallel()
+
+	for input, want := range map[string]string{
+		" / / ":             "",
+		"/./":               "E ",
+		".//-":              "E T",
+		". / \t/\n / - / /": "E T ",
+		"........//.":       "? E",
+	} {
+		if got, err := morsetrie.Decode(input); got != want || err != nil {
+			t.Errorf("Decode(%q) returned %q, %v; want %q", input, got, err, want)
+		}
+	}
+}

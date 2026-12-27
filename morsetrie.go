@@ -100,8 +100,8 @@ func (t *Trie) commit(builder *strings.Builder, curr int16) {
 // representation.
 // It interprets '.' and '-' as Morse signals and uses whitespace (space,
 // tab, newline, carriage return) to delimit encoded characters. The
-// forward slash ('/') is treated as a word separator and is converted to a
-// space in the output.
+// first slash after a symbol emits one space, even at the end of input.
+// Leading slashes and repeated slashes between symbols are ignored.
 //
 // If the input contains characters other than '.', '-', '/', or
 // whitespace, Decode returns an empty string and ErrUnexpectedChar.

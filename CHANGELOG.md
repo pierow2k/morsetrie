@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Document and test existing behavior for leading, repeated, and trailing word separators.
 - `Trie.Clone` creates independent node storage for safe customization of shared tries.
 
 ### Changed
