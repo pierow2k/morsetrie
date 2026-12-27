@@ -2,6 +2,7 @@
 package morsetrie_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/pierow2k/morsetrie"
@@ -151,5 +152,20 @@ func TestClone(t *testing.T) {
 
 	if got, err := morsetrie.Decode("."); got != "E" || err != nil {
 		t.Errorf("original after edit returned %q, %v", got, err)
+	}
+}
+
+// TestLargeDecode covers growth beyond the initial capacity and tiny outputs.
+func TestLargeDecode(t *testing.T) {
+	t.Parallel()
+
+	const count = 1 << 16
+	for input, want := range map[string]string{
+		strings.Repeat(". ", count): strings.Repeat("E", count),
+		strings.Repeat(".", count):  "?",
+	} {
+		if got, err := morsetrie.Decode(input); got != want || err != nil {
+			t.Errorf("Decode returned %d bytes, %v; expected %d bytes", len(got), err, len(want))
+		}
 	}
 }

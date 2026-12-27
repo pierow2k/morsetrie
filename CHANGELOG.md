@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Cap the initial decode buffer at 4 KiB to reduce memory retained by short results from long inputs.
+
 ### Fixed
 
 - Invalid rune values in custom tries now decode as `?` and keep the output valid UTF-8.

@@ -12,6 +12,8 @@ import (
 const (
 	// decodeAllocDivisor estimates decoded text size (approx 1/3 of Morse input).
 	decodeAllocDivisor = 3
+	// Limit the buffer held by tiny results from long inputs.
+	maxInitialCapacity = 4 << 10
 
 	rootIdx    = int16(0)
 	invalidIdx = int16(-2) // Represents traversing off the trie.
@@ -107,7 +109,7 @@ func (t *Trie) commit(builder *strings.Builder, curr int16) {
 // Unknown Morse sequences are represented by '?' in the output.
 func (t *Trie) Decode(morseCode string) (string, error) {
 	var builder strings.Builder
-	builder.Grow(len(morseCode) / decodeAllocDivisor)
+	builder.Grow(min(len(morseCode)/decodeAllocDivisor, maxInitialCapacity))
 
 	curr := rootIdx
 	lastWasSpace := false

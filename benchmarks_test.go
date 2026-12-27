@@ -2,6 +2,7 @@
 package morsetrie_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/pierow2k/morsetrie"
@@ -29,5 +30,23 @@ func BenchmarkDecode(b *testing.B) {
 func BenchmarkLoadStaticTrie(b *testing.B) {
 	for b.Loop() {
 		trieSink = morsetrie.StaticTrie
+	}
+}
+
+// BenchmarkLargeDecode compares allocation costs for different output sizes.
+func BenchmarkLargeDecode(b *testing.B) {
+	const size = 1 << 20
+	for _, testCase := range []struct{ name, input string }{
+		{"dense", strings.Repeat(". ", size/2)},
+		{"sparse", strings.Repeat(".", size)},
+		{"rejected", "!" + strings.Repeat(".", size-1)},
+	} {
+		b.Run(testCase.name, func(b *testing.B) {
+			b.ReportAllocs()
+
+			for b.Loop() {
+				_, _ = morsetrie.Decode(testCase.input)
+			}
+		})
 	}
 }
