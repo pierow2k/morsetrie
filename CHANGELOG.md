@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Grow full buffers explicitly to reduce reallocations for large decoded messages.
 - Cap the initial decode buffer at 4 KiB to reduce memory retained by short results from long inputs.
 
 ### Fixed

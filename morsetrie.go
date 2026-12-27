@@ -75,6 +75,11 @@ func (t *Trie) commit(builder *strings.Builder, curr int16) {
 		return
 	}
 
+	// Grow full buffers geometrically once the output exceeds the initial cap.
+	if builder.Len() >= maxInitialCapacity && builder.Len() == builder.Cap() {
+		builder.Grow(1)
+	}
+
 	if curr == invalidIdx {
 		builder.WriteByte('?')
 
