@@ -270,3 +270,15 @@ func TestStaticTrieReplacement(t *testing.T) { //nolint:paralleltest // Replaces
 		t.Errorf("snapshot returned %q, %v; want XY", got, err)
 	}
 }
+
+// TestUnsupportedDelimiters protects the decoder's four-character whitespace set.
+func TestUnsupportedDelimiters(t *testing.T) {
+	t.Parallel()
+
+	for _, separator := range []string{"\x00", "\v", "\f", "\u00a0", "\u2003", "\u2028"} {
+		input := ". / -" + separator + "."
+		if got, err := morsetrie.Decode(input); got != "" || !errors.Is(err, morsetrie.ErrUnexpectedChar) {
+			t.Errorf("Decode(%q) returned %q, %v; want empty output and ErrUnexpectedChar", input, got, err)
+		}
+	}
+}
