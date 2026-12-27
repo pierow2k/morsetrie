@@ -99,7 +99,7 @@ func TestMalformedTrie(t *testing.T) {
 		}
 	}
 
-	for _, child := range []int16{-32768, -3, -2, -1, 2, 32767} {
+	for _, child := range []int16{-32768, -3, -2, -1, 0, 2, 32767} {
 		trie := &morsetrie.Trie{Nodes: []morsetrie.Node{
 			{Child: [2]int16{1, child}}, {Val: 'E'},
 		}}

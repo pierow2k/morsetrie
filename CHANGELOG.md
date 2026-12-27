@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Omitted child indices no longer drop signals or restart decoding mid-symbol.
 - Decode treats missing and out-of-range paths in nil, empty, or malformed tries as unknown symbols.
 
 ### Removed

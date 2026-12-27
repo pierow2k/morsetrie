@@ -26,7 +26,8 @@ type Node struct {
 	Val rune
 	// Child stores indices for the next node.
 	// Child[0] is the '.' edge; Child[1] is the '-' edge.
-	// We use int16 to reduce memory footprint.
+	// Use -1 for a missing edge. Zero points to the root and is also
+	// treated as missing so omitted entries cannot restart a symbol.
 	Child [2]int16
 }
 
@@ -44,7 +45,7 @@ func (t *Trie) advance(curr int16, bit int) int16 {
 	}
 
 	next := t.Nodes[curr].Child[bit]
-	if next < 0 || int(next) >= len(t.Nodes) {
+	if next <= rootIdx || int(next) >= len(t.Nodes) {
 		return invalidIdx
 	}
 
